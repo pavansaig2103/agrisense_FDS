@@ -30,7 +30,7 @@ DEMO_USERS = {
     "admin_demo": ("Devika Rao", "Administrator"),
 }
 
-st.set_page_config(page_title=APP_NAME, page_icon="Ã°Å¸Å’Â¿", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title=APP_NAME, page_icon="🌱", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
@@ -39,6 +39,9 @@ st.markdown("""
 .block-container{padding:1.5rem 2.4rem 2.8rem;max-width:1380px}
 [data-testid="stSidebar"]{background:#173f31;border-right:1px solid #244e3b}
 [data-testid="stSidebar"] *{color:#f4f7f1}
+[data-testid="stSidebar"] [data-baseweb="select"] *{color:#24352a!important}
+[data-testid="stSidebar"] [data-baseweb="popover"] *,[data-testid="stSidebar"] [role="listbox"] *{color:#24352a!important}
+[data-testid="stSidebar"] [data-baseweb="select"] > div{background:#f7f8f5;border-color:#cbd5ca}
 [data-testid="stSidebar"] [data-testid="stRadio"] label{padding:.38rem .25rem;border-radius:8px}
 [data-testid="stMetric"]{background:white;padding:13px 16px;border:1px solid var(--line);border-radius:12px;min-height:82px}
 h1,h2,h3{font-family:'Manrope',sans-serif;color:var(--forest);letter-spacing:-.025em}
@@ -47,11 +50,11 @@ h1{font-size:2.1rem!important;margin-bottom:.2rem!important}h2{font-size:1.28rem
 div.stButton>button,div.stDownloadButton>button{border-radius:9px;font-weight:600;min-height:2.55rem}
 .page-kicker{font-size:.73rem;text-transform:uppercase;letter-spacing:.13em;color:#64846c;font-weight:700;margin-bottom:.45rem}
 .page-intro{color:#718076;font-size:.95rem;margin-bottom:1rem;max-width:760px}
-.hero{padding:22px 26px;background:linear-gradient(110deg,#143b2b 0%,#22613b 58%,#6e984d 120%);border-radius:16px;color:#f5f8f3;margin-bottom:1rem}
-.hero .page-kicker{color:#c2d7ae}.hero h1{color:#fff!important;margin:0!important}.hero p{color:#dce9d7;margin:.55rem 0 0}
+.hero{padding:20px 24px;background:linear-gradient(112deg,#0b3d1c 0%,#168039 58%,#70ad35 110%);border-radius:16px;color:#f5f8f3;margin-bottom:1rem}
+.hero .eyebrow{font-size:.78rem;color:#d4e9c4;margin-bottom:.35rem}.hero h1{color:#fff!important;margin:0!important;font-size:2rem!important}.hero p{color:#e7f1df;margin:.4rem 0 0}
 .insight{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;min-height:88px}
 .insight-title{font-family:'Manrope',sans-serif;font-weight:700;color:#234b36;margin-bottom:6px}.insight-body{font-size:.91rem;color:#59675d;line-height:1.45}
-.source-note{border-left:3px solid #85a77d;background:#edf2e9;border-radius:0 9px 9px 0;padding:10px 14px;color:#536452;font-size:.86rem;margin:.5rem 0 1rem}
+    st.markdown(f'<div class="source-note"><b>{meta.get("dataset",st.session_state.active_dataset)}</b> | {meta.get("source","Session dataset")} | {meta.get("status","Available")} | {meta.get("last_fetched","Bundled")}</div>',unsafe_allow_html=True)
 .quiet{color:#718076;font-size:.87rem}.section-gap{height:12px}
 @media(max-width:900px){.block-container{padding:1.2rem 1rem 2rem}.hero{padding:20px}}
 </style>
@@ -181,12 +184,12 @@ def _insight_cards(items: list[tuple[str,str]]) -> None:
 
 def _sidebar() -> tuple[str,pd.DataFrame,str|None,str|None]:
     with st.sidebar:
-        st.markdown("## Ã°Å¸Å’Â¿ AgriSense")
+        st.markdown("## 🌱 AgriSense")
         st.caption("Farm data, made clear")
         st.radio("Workspace",NAVIGATION,key="current_page",label_visibility="collapsed")
         st.divider()
         user_keys=list(DEMO_USERS)
-        user=st.selectbox("Profile",user_keys,key="demo_user",format_func=lambda key:f"{DEMO_USERS[key][0]} Ã‚Â· {DEMO_USERS[key][1]}")
+        user=st.selectbox("Profile",user_keys,key="demo_user",format_func=lambda key:f"{DEMO_USERS[key][0]} · {DEMO_USERS[key][1]}")
         choices=list(st.session_state.datasets)
         if not choices:
             st.warning("Upload a dataset from Explore Data to begin.")
@@ -208,7 +211,7 @@ def _sidebar() -> tuple[str,pd.DataFrame,str|None,str|None]:
             if st.session_state.get("selected_district") not in district_options:
                 st.session_state.selected_district=preferred_district
             district=st.selectbox("District",district_options,key="selected_district") if district_col else None
-        st.caption(f"{len(frame):,} records Ã‚Â· {len(frame.columns)} fields")
+        st.caption(f"{len(frame):,} records · {len(frame.columns)} fields")
         meta=st.session_state.dataset_meta.get(selected,{})
         st.caption("Synthetic demonstration data" if meta.get("is_synthetic") else meta.get("source","Session dataset"))
         if st.button("Record this view",use_container_width=True):
@@ -224,14 +227,14 @@ def _download_csv(frame: pd.DataFrame, name: str, key: str) -> None:
 def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
     person,role=DEMO_USERS[st.session_state.demo_user]
     place="All districts" if district=="All districts" else district or state or "Your location"
-    _header(f"Farm overview Â· {place}","A clear view of crop history for your selected location.",hero=True)
+    _header(f"Farm overview | {place}","Crop history at a glance.",hero=True)
     crop=_crop_features(_location_filter(frame,state,district))
     if crop.empty:
         st.info("This dataset has no records for the selected location. Choose another state, district or dataset in the sidebar.")
         return
     year_col=_column(crop,("year","crop_year")); crop_col=_column(crop,("crop","dominant_crop")); yield_col=_column(crop,("yield_t_per_ha","yield_per_area"))
     loc_label=f"{district}, {state}" if district and district!="All districts" else (state or "All available locations")
-    st.markdown(f"**{loc_label}** &nbsp; Ã‚Â· &nbsp; {crop[year_col].min():.0f}Ã¢â‚¬â€œ{crop[year_col].max():.0f} &nbsp; Ã‚Â· &nbsp; {role}",unsafe_allow_html=True)
+    st.caption(f"{loc_label} | {crop[year_col].min():.0f}–{crop[year_col].max():.0f} | {role}")
     total_area=float(crop.get("estimated_dominant_area_ha",pd.Series(dtype=float)).sum())
     production=float(crop.get("estimated_dominant_production_tonnes",pd.Series(dtype=float)).sum())
     valid_yield=pd.to_numeric(crop[yield_col],errors="coerce").dropna() if yield_col else pd.Series(dtype=float)
@@ -242,13 +245,13 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
     kpis[2].metric("Mean yield",f"{valid_yield.mean():.2f} t/ha" if len(valid_yield) else "Unavailable")
     left,right=st.columns([1.5,1],gap="large")
     with left:
-        st.subheader("Estimated production trend")
+        st.subheader("Production over time")
         trend=crop.groupby(year_col,as_index=False)["estimated_dominant_production_tonnes"].sum(min_count=1)
         fig=px.line(trend,x=year_col,y="estimated_dominant_production_tonnes",markers=True,labels={year_col:"Agricultural year","estimated_dominant_production_tonnes":"Estimated production (tonnes)"},color_discrete_sequence=[COLORS["green"]])
         fig.update_layout(margin=dict(l=8,r=8,t=20,b=8),height=340,plot_bgcolor="white",paper_bgcolor="white",hovermode="x unified")
         st.plotly_chart(fig,width="stretch",config={"displaylogo":False})
     with right:
-        st.subheader("Leading crops by estimated area")
+        st.subheader("Crop area")
         top=crop.groupby(crop_col)["estimated_dominant_area_ha"].sum(min_count=1).dropna().nlargest(7).sort_values()
         if top.empty: st.info("Area estimates are unavailable for this selection.")
         else:
@@ -260,10 +263,10 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
     weather=_weather_for_location(state,district)
     with st.expander("Weather and soil coverage for this location"):
         if weather.empty:
-            st.info("Bundled weather reanalysis is available for eight districts and 2010Ã¢â‚¬â€œ2015. No matching weather series is bundled for this selection.")
+            st.info("No weather data for this location.")
         else:
-            st.caption("Open-Meteo ERA5 reanalysis Ã‚Â· annual summaries Ã‚Â· estimates, not local station readings")
-            a,b,c=st.columns(3); a.metric("Mean annual rainfall",f"{weather.rainfall_mm.mean():,.0f} mm"); b.metric("Mean temperature",f"{weather.temperature_c.mean():.1f} Ã‚Â°C"); c.metric("Weather years",f"{int(weather.year.min())}Ã¢â‚¬â€œ{int(weather.year.max())}")
+            st.caption("Annual weather estimates")
+            a,b,c=st.columns(3); a.metric("Rainfall",f"{weather.rainfall_mm.mean():,.0f} mm"); b.metric("Temperature",f"{weather.temperature_c.mean():.1f} °C"); c.metric("Years",f"{int(weather.year.min())}–{int(weather.year.max())}")
             wf=px.line(weather.sort_values("year"),x="year",y="rainfall_mm",markers=True,labels={"rainfall_mm":"Rainfall (mm/year)"},color_discrete_sequence=["#6d9f9a"])
             wf.update_layout(height=260,margin=dict(l=8,r=8,t=12,b=8),plot_bgcolor="white",paper_bgcolor="white")
             st.plotly_chart(wf,width="stretch")
@@ -278,7 +281,7 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
 def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
     _header("Explore data","Choose a dataset, filter it and view the records you need.")
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
-    st.markdown(f'<div class="source-note"><b>{meta.get("dataset",st.session_state.active_dataset)}</b> Ã‚Â· {meta.get("source","Session dataset")} Ã‚Â· {meta.get("status","Available")} Ã‚Â· last fetched {meta.get("last_fetched","Bundled")}</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="source-note"><b>{meta.get("dataset",st.session_state.active_dataset)}</b> | {meta.get("source","Session dataset")} | {meta.get("status","Available")} | {meta.get("last_fetched","Bundled")}</div>',unsafe_allow_html=True)
     with st.expander("Add data or refresh a public source"):
         st.caption("Upload CSV or Excel data for this session, or request a capped sample from a public source. Government OGD refresh needs DATA_GOV_IN_API_KEY in the app environment.")
         uploaded=st.file_uploader("Upload a dataset",type=["csv","xlsx","xls"],key="dataset_upload")
@@ -341,7 +344,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
         if len(years) and years.min()<years.max():
             year_range=filter_cols[2].slider("Year range",int(years.min()),int(years.max()),(int(years.min()),int(years.max())),key="explore_years")
             filtered=filtered[pd.to_numeric(filtered[ycol],errors="coerce").between(*year_range)]
-    search=st.text_input("Search visible records",placeholder="Search crop, district, seasonÃ¢â‚¬Â¦")
+    search=st.text_input("Search records",placeholder="Search...")
     if search:
         text_cols=list(filtered.select_dtypes(exclude="number").columns)
         if text_cols: filtered=filtered[filtered[text_cols].astype(str).apply(lambda column:column.str.contains(search,case=False,regex=False)).any(axis=1)]
@@ -351,7 +354,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
     metrics[1].metric("Fields",info["columns"])
     metrics[2].metric("Missing values",f"{info['missing']:,}")
     metrics[3].metric("Duplicate rows",f"{info['duplicates']:,}")
-    metrics[4].metric("Available crops",filtered[crop_col].nunique() if crop_col else "Ã¢â‚¬â€")
+    metrics[4].metric("Crops",filtered[crop_col].nunique() if crop_col else "-")
     st.subheader("Filtered preview")
     selected_columns=st.multiselect("Columns to display",list(filtered.columns),default=list(filtered.columns[:min(7,len(filtered.columns))]),key="explore_columns")
     st.dataframe(filtered[selected_columns].head(25),width="stretch",hide_index=True)
@@ -377,7 +380,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
             column=st.selectbox("Column",list(frame.columns),key="explore_rename_col")
             new_name=st.text_input("New column name",value=column,key="explore_new_name")
             if new_name.strip(): result=result.rename(columns={column:new_name.strip()})
-        st.write(f"Original: {len(frame):,} rows Ãƒâ€” {len(frame.columns)} columns Ã‚Â· Result: {len(result):,} rows Ãƒâ€” {len(result.columns)} columns")
+        st.write(f"Rows: {len(frame):,} ? {len(result):,} | Columns: {len(frame.columns)} ? {len(result.columns)}")
         if st.button("Apply to active working copy",type="primary",key="apply_preprocess"):
             st.session_state.datasets[st.session_state.active_dataset]=result
             st.session_state.processing_log.append({"dataset":st.session_state.active_dataset,"operation":operation,"before":len(frame),"after":len(result)})
@@ -401,7 +404,7 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
     if crops: data=data[data[crop_col].astype(str).isin(crops)]
     production_tab,yield_tab,season_tab,compare_tab=st.tabs(["Production","Yield","Seasons","Compare"])
     with production_tab:
-        st.caption("Derived from estimated dominant-crop area Ãƒâ€” observed yield. Hover for values and use the legend to isolate crops.")
+
         trend=data.groupby([year_col,crop_col],as_index=False).agg(estimated_production_tonnes=("estimated_dominant_production_tonnes","sum"),estimated_area_ha=("estimated_dominant_area_ha","sum"))
         fig=px.line(trend,x=year_col,y="estimated_production_tonnes",color=crop_col,markers=True,hover_data={"estimated_area_ha":":,.0f"},labels={year_col:"Agricultural year",crop_col:"Crop","estimated_production_tonnes":"Estimated production (tonnes)"})
         fig.update_layout(height=410,hovermode="x unified",margin=dict(l=12,r=12,t=20,b=12),paper_bgcolor="white",plot_bgcolor="white")
@@ -537,7 +540,7 @@ def _page_reports(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
     st.write(f"**Location:** {district if district and district!='All districts' else state or 'All available records'}")
     st.write(f"**Dataset:** {meta.get('dataset',st.session_state.active_dataset)}")
-    st.write(f"**Source:** {meta.get('source','Session data')} Ã‚Â· **Status:** {meta.get('status','Available')} Ã‚Â· **Last fetched:** {meta.get('last_fetched','Bundled')}")
+    st.caption(f"Source: {meta.get('source','Session data')} | Updated: {meta.get('last_fetched','Bundled')}")
     info=inspect_dataset(data); columns=st.columns(4)
     columns[0].metric("Records",f"{info['rows']:,}"); columns[1].metric("Fields",info["columns"])
     summary=numeric_summary(data)
