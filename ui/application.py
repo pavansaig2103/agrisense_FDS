@@ -236,13 +236,10 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
     production=float(crop.get("estimated_dominant_production_tonnes",pd.Series(dtype=float)).sum())
     valid_yield=pd.to_numeric(crop[yield_col],errors="coerce").dropna() if yield_col else pd.Series(dtype=float)
     observed_crops=int(crop[crop_col].nunique()) if crop_col else 0
-    kpis=st.columns(5)
-    kpis[0].metric("Historical records",f"{len(crop):,}")
-    kpis[1].metric("Crops observed",observed_crops)
-    kpis[2].metric("Estimated crop area",f"{total_area:,.0f} ha" if total_area else "Unavailable")
-    kpis[3].metric("Estimated production",f"{production:,.0f} t" if production else "Unavailable")
-    kpis[4].metric("Mean observed yield",f"{valid_yield.mean():.2f} t/ha" if len(valid_yield) else "Unavailable")
-    st.markdown('<div class="source-note">Area and production are estimates derived from total seasonal area Ã— dominant crop share, then multiplied by observed yield. They are not directly reported crop totals.</div>',unsafe_allow_html=True)
+    kpis=st.columns(3)
+    kpis[0].metric("Crops",observed_crops)
+    kpis[1].metric("Est. area",f"{total_area:,.0f} ha" if total_area else "Unavailable")
+    kpis[2].metric("Mean yield",f"{valid_yield.mean():.2f} t/ha" if len(valid_yield) else "Unavailable")
     left,right=st.columns([1.5,1],gap="large")
     with left:
         st.subheader("Estimated production trend")
@@ -625,5 +622,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
