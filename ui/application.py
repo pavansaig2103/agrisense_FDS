@@ -1,4 +1,4 @@
-﻿"""Location-first AgriSense Streamlit experience."""
+"""Location-first AgriSense Streamlit experience."""
 from __future__ import annotations
 
 from io import BytesIO
@@ -385,7 +385,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
 
 
 def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
-    _header("Agricultural trends","Historical crop performance for the selected location. Every chart uses the same location and time filters.")
+    _header("Crop trends","Production, yield and seasonal patterns.")
     data=_crop_features(_location_filter(frame,state,district))
     if data.empty or "estimated_dominant_production_tonnes" not in data:
         st.warning("The active dataset needs yield, total area and dominant crop share to derive the historical production estimate.")
@@ -399,17 +399,13 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
     defaults=crop_counts.head(min(5,len(crop_counts))).index.astype(str).tolist()
     crops=st.multiselect("Compare crops",sorted(data[crop_col].dropna().astype(str).unique()),default=defaults,key="trend_crop_filter")
     if crops: data=data[data[crop_col].astype(str).isin(crops)]
-    production_tab,yield_tab,season_tab,compare_tab=st.tabs(["Production and area","Yield","Seasons","Year comparison and relationships"])
+    production_tab,yield_tab,season_tab,compare_tab=st.tabs(["Production","Yield","Seasons","Compare"])
     with production_tab:
-        st.subheader("Estimated crop production over time")
         st.caption("Derived from estimated dominant-crop area Ã— observed yield. Hover for values and use the legend to isolate crops.")
         trend=data.groupby([year_col,crop_col],as_index=False).agg(estimated_production_tonnes=("estimated_dominant_production_tonnes","sum"),estimated_area_ha=("estimated_dominant_area_ha","sum"))
         fig=px.line(trend,x=year_col,y="estimated_production_tonnes",color=crop_col,markers=True,hover_data={"estimated_area_ha":":,.0f"},labels={year_col:"Agricultural year",crop_col:"Crop","estimated_production_tonnes":"Estimated production (tonnes)"})
         fig.update_layout(height=410,hovermode="x unified",margin=dict(l=12,r=12,t=20,b=12),paper_bgcolor="white",plot_bgcolor="white")
         st.plotly_chart(fig,width="stretch",config={"displaylogo":False})
-        area_fig=px.line(trend,x=year_col,y="estimated_area_ha",color=crop_col,markers=True,labels={year_col:"Agricultural year",crop_col:"Crop","estimated_area_ha":"Estimated dominant crop area (ha)"})
-        area_fig.update_layout(height=320,hovermode="x unified",margin=dict(l=12,r=12,t=15,b=12),paper_bgcolor="white",plot_bgcolor="white")
-        st.plotly_chart(area_fig,width="stretch",config={"displaylogo":False})
     with yield_tab:
         yield_col=_column(data,("yield_t_per_ha","yield_per_area"))
         if not yield_col: st.info("Yield is not available in this dataset.")
@@ -420,7 +416,6 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
             fig.update_layout(height=390,hovermode="x unified",margin=dict(l=12,r=12,t=15,b=12),paper_bgcolor="white",plot_bgcolor="white")
             st.plotly_chart(fig,width="stretch",config={"displaylogo":False})
             crop_rank=data.groupby(crop_col)[yield_col].agg(["min","mean","max"]).sort_values("mean",ascending=False).reset_index()
-            st.caption(f"Highest mean: {crop_rank.iloc[0][crop_col]} ({crop_rank.iloc[0]['mean']:.2f} t/ha). Lowest mean: {crop_rank.iloc[-1][crop_col]} ({crop_rank.iloc[-1]['mean']:.2f} t/ha).")
     with season_tab:
         if not season_col: st.info("This dataset has no season field.")
         else:
@@ -428,9 +423,7 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
             left,right=st.columns(2)
             left.plotly_chart(px.bar(season,x=season_col,y="estimated_production_tonnes",color=season_col,labels={season_col:"Season","estimated_production_tonnes":"Estimated production (tonnes)"}),width="stretch")
             right.plotly_chart(px.bar(season,x=season_col,y="estimated_area_ha",color=season_col,labels={season_col:"Season","estimated_area_ha":"Estimated crop area (ha)"}),width="stretch")
-            st.caption("Season values follow the selected dataset. They are not inferred where the source does not report a season.")
     with compare_tab:
-        st.subheader("Compare two years")
         available=sorted(pd.to_numeric(data[year_col],errors="coerce").dropna().astype(int).unique())
         if len(available)>=2:
             c1,c2=st.columns(2); first=c1.selectbox("Earlier year",available,index=0,key="compare_first_year"); second=c2.selectbox("Later year",available,index=len(available)-1,key="compare_second_year")
@@ -441,24 +434,18 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
                 p=year_compare.pivot(index=crop_col,columns=year_col,values="production").reindex(columns=[first,second]); p["production change %"]=np.where(p[first].fillna(0)!=0,(p[second]-p[first])/p[first].abs()*100,np.nan)
                 st.dataframe(p.reset_index().rename(columns={first:f"Production {first} (t)",second:f"Production {second} (t)"}),width="stretch",hide_index=True)
                 st.plotly_chart(px.bar(p.reset_index(),x="production change %",y=crop_col,orientation="h",color="production change %",color_continuous_scale="RdYlGn",labels={"production change %":"Estimated production change (%)"}),width="stretch")
-        st.subheader("Relationships in available numeric features")
         candidates=[col for col in ("rainfall_mm","temperature_c","humidity_pct","soil_ph","soil_nitrogen_g_per_kg","estimated_dominant_area_ha","estimated_dominant_production_tonnes","yield_t_per_ha","dominant_share") if col in data and pd.api.types.is_numeric_dtype(data[col])]
         if len(candidates)>=2:
             corr=data[candidates].corr(); st.plotly_chart(px.imshow(corr,text_auto=".2f",color_continuous_scale="RdYlGn",zmin=-1,zmax=1,aspect="auto"),width="stretch")
             st.caption("Correlation describes association in these records. It does not establish causation.")
         else: st.info("Select a dataset with at least two numeric agricultural features to view correlation.")
-        rankings=data.groupby(crop_col,as_index=False).agg(production=("estimated_dominant_production_tonnes","sum"),area=("estimated_dominant_area_ha","sum"))
-        rankings["weighted_yield"]=rankings.production/rankings.area.where(rankings.area>0)
-        r1,r2=st.columns(2)
-        r1.plotly_chart(px.bar(rankings.nlargest(10,"production").sort_values("production"),x="production",y=crop_col,orientation="h",labels={"production":"Estimated production (t)"},color_discrete_sequence=[COLORS["green"]]),width="stretch")
-        r2.plotly_chart(px.bar(rankings.nlargest(10,"weighted_yield").sort_values("weighted_yield"),x="weighted_yield",y=crop_col,orientation="h",labels={"weighted_yield":"Weighted yield (t/ha)"},color_discrete_sequence=["#87a870"]),width="stretch")
 
 
 def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
-    _header("Crop intelligence","Train models and compare crop conditions using observed district-year records.")
+    _header("Crop tools","Explore yield and similar crop conditions.")
     base=_crop_features(frame)
     yield_col=_column(base,("yield_t_per_ha","yield_per_area")); crop_col=_column(base,("crop","dominant_crop"))
-    model_tab,suitability_tab,clusters_tab=st.tabs(["Yield prediction","Crop similarity","District patterns"])
+    model_tab,suitability_tab=st.tabs(["Yield","Similar crops"])
     with model_tab:
         if not yield_col:
             st.info("The selected dataset has no numeric yield target. Choose the public crop dataset or upload a suitable table.")
@@ -474,7 +461,6 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
             features=left.multiselect("Model inputs",choices,default=defaults,key="yield_features")
             algorithm=right.selectbox("Regression model",list(MODELS),index=list(MODELS).index("Random Forest"),key="yield_algorithm")
             split=st.slider("Test share",.15,.35,.2,.05,key="yield_test_size")
-            st.caption("The model target is observed yield. Derived crop production, original source yield and crop share are excluded from the default predictors to reduce leakage.")
             if st.button("Train and evaluate",type="primary",key="train_yield_model"):
                 try: st.session_state.model_results["yield"] = train_regressor(training,target,features,algorithm,split)
                 except Exception as exc: st.error(str(exc))
@@ -486,8 +472,6 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
                 fit=px.scatter(prediction,x="actual",y="predicted",opacity=.65,labels={"actual":"Observed yield (t/ha)","predicted":"Predicted yield (t/ha)"})
                 lo=min(prediction.actual.min(),prediction.predicted.min()); hi=max(prediction.actual.max(),prediction.predicted.max()); fit.add_shape(type="line",x0=lo,y0=lo,x1=hi,y1=hi,line={"dash":"dash","color":"#809084"})
                 st.plotly_chart(fit,width="stretch")
-                effects=feature_effects(result)
-                if not effects.empty: st.plotly_chart(px.bar(effects.head(12).sort_values("value"),x="value",y="feature",orientation="h",labels={"value":effects.iloc[0].measure,"feature":"Feature"},color_discrete_sequence=[COLORS["green"]]),width="stretch")
                 with st.expander("Estimate a yield for entered conditions"):
                     values={}; fields=st.columns(min(3,max(1,len(result["features"]))))
                     for i,feature in enumerate(result["features"]):
@@ -500,18 +484,6 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
                     if st.button("Estimate",key="predict_yield"):
                         try: st.success(f"Estimated yield: {float(result['pipeline'].predict(pd.DataFrame([values],columns=result['features']))[0]):.3g} t/ha Â· {result['model']}")
                         except Exception as exc: st.error(str(exc))
-                with st.expander("Classification of yield bands"):
-                    class_features=st.multiselect("Numeric risk predictors",[col for col in nums if col!=target and not any(term in col.lower() for term in ("yield","production","share"))],default=[col for col in defaults if col in nums][:4],key="risk_features")
-                    classifier=st.selectbox("Classifier",list(CLASSIFIERS),key="risk_classifier")
-                    if st.button("Evaluate yield bands",key="run_risk"):
-                        try: st.session_state.model_results["risk"]=classify_yield(training,target,class_features,classifier)
-                        except Exception as exc: st.error(str(exc))
-                    risk=st.session_state.model_results.get("risk")
-                    if risk:
-                        m=st.columns(4)
-                        for col,(label,value) in zip(m,risk["metrics"].items()): col.metric(label,f"{value:.3f}")
-                        st.plotly_chart(px.imshow(risk["confusion"],text_auto=True,labels={"x":"Predicted","y":"Observed"},color_continuous_scale="Greens"),width="stretch")
-                        st.caption("Yield bands are dataset quantiles. This is statistical yield-risk classification, not disease diagnosis.")
     with suitability_tab:
         local=_location_filter(base,state,district)
         if not crop_col: st.info("The active dataset needs an observed crop label for historical similarity recommendations.")
@@ -531,25 +503,10 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
                 if recommendation is not None:
                     st.dataframe(recommendation,width="stretch",hide_index=True)
                     if "suitability score" in recommendation: st.plotly_chart(px.bar(recommendation.sort_values("suitability score"),x="suitability score",y=crop_col,orientation="h",labels={"suitability score":"Relative similarity score"},color_discrete_sequence=[COLORS["green"]]),width="stretch")
-    with clusters_tab:
-        numeric=[col for col in ("rainfall_mm","temperature_c","humidity_pct","soil_ph","soil_nitrogen_g_per_kg","estimated_dominant_area_ha","yield_t_per_ha") if col in base]
-        if len(numeric)<2: st.info("At least two numeric agricultural features are needed for clustering.")
-        else:
-            features=st.multiselect("Clustering features",numeric,default=numeric[:min(4,len(numeric))],key="cluster_features_redesign")
-            count=st.slider("Number of groups",2,8,4,key="cluster_count_redesign")
-            if st.button("Group similar records",key="run_clusters_redesign"):
-                try: st.session_state.model_results["clusters"]=cluster(base,features,count)
-                except Exception as exc: st.error(str(exc))
-            result=st.session_state.model_results.get("clusters")
-            if result:
-                st.metric("Silhouette score",f"{result['silhouette']:.3f}")
-                if len(features)>=2: st.plotly_chart(px.scatter(result["frame"],x=features[0],y=features[1],color=result["frame"].cluster.astype(str),opacity=.65,labels={"color":"Group"}),width="stretch")
-                st.dataframe(result["profile"],width="stretch")
-                st.caption("Clusters summarize similarity in the selected measurements. They are not quality rankings.")
 
 
 def _page_market(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
-    _header("Market insights","Compare available price history and check where each record came from.")
+    _header("Market prices","View price history by commodity.")
     data=frame.copy()
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
     if meta.get("is_synthetic") or "DEMO-" in " ".join(data.select_dtypes(exclude="number").astype(str).head(50).values.ravel()):
@@ -562,35 +519,26 @@ def _page_market(frame: pd.DataFrame,state: str|None,district: str|None) -> None
     if commodity_col:
         commodities=sorted(data[commodity_col].dropna().astype(str).unique()); chosen=st.multiselect("Commodities",commodities,default=commodities[:min(4,len(commodities))],key="market_commodities")
         if chosen: data=data[data[commodity_col].astype(str).isin(chosen)]
-    a,b,c=st.columns(3); a.metric("Mean modal price",f"INR {data[price_col].mean():,.0f}/quintal"); b.metric("Minimum",f"INR {data[price_col].min():,.0f}"); c.metric("Maximum",f"INR {data[price_col].max():,.0f}")
-    left,right=st.columns([1.4,1])
-    with left:
-        group=[data_col]+([commodity_col] if commodity_col else [])
-        trend=data.groupby(group,as_index=False)[price_col].mean().sort_values(data_col)
-        st.plotly_chart(px.line(trend,x=data_col,y=price_col,color=commodity_col if commodity_col else None,markers=True,labels={price_col:"Modal price (INR per quintal)"}),width="stretch")
-    with right:
-        st.plotly_chart(px.box(data,x=commodity_col,y=price_col,color=commodity_col,points="outliers",labels={price_col:"Modal price (INR per quintal)"}) if commodity_col else px.histogram(data,x=price_col),width="stretch")
-    if "market" in data:
-        market=data.groupby("market",as_index=False)[price_col].mean().sort_values(price_col)
-        st.plotly_chart(px.bar(market,x=price_col,y="market",orientation="h",labels={price_col:"Mean modal price (INR per quintal)"},color_discrete_sequence=[COLORS["green"]]),width="stretch")
+    st.metric("Average price",f"?{data[price_col].mean():,.0f} per quintal")
+    group=[data_col]+([commodity_col] if commodity_col else [])
+    trend=data.groupby(group,as_index=False)[price_col].mean().sort_values(data_col)
+    st.plotly_chart(px.line(trend,x=data_col,y=price_col,color=commodity_col if commodity_col else None,markers=True,labels={price_col:"Price (?/quintal)"}),width="stretch")
     _download_csv(data,"agrisense_market_filtered.csv","market_csv")
 
 
 def _page_reports(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
-    _header("Reports","Export the selected location, filters and computed statistics for a class, meeting or field review.")
+    _header("Reports","Download your selected records and summary.")
     data=_location_filter(frame,state,district)
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
     st.write(f"**Location:** {district if district and district!='All districts' else state or 'All available records'}")
     st.write(f"**Dataset:** {meta.get('dataset',st.session_state.active_dataset)}")
     st.write(f"**Source:** {meta.get('source','Session data')} Â· **Status:** {meta.get('status','Available')} Â· **Last fetched:** {meta.get('last_fetched','Bundled')}")
     info=inspect_dataset(data); columns=st.columns(4)
-    columns[0].metric("Records",f"{info['rows']:,}"); columns[1].metric("Variables",info["columns"]); columns[2].metric("Missing",info["missing"]); columns[3].metric("Duplicates",info["duplicates"])
-    st.subheader("Calculated statistical summary")
+    columns[0].metric("Records",f"{info['rows']:,}"); columns[1].metric("Fields",info["columns"])
     summary=numeric_summary(data)
-    if summary.empty: st.info("No numeric fields are available for statistical summary.")
-    else: st.dataframe(summary,width="stretch")
-    st.subheader("Data-backed insights")
-    _insight_cards(_insights(data))
+    with st.expander("Summary"):
+        if summary.empty: st.info("No numeric fields found.")
+        else: st.dataframe(summary,width="stretch")
     _download_csv(data,"agrisense_location_report.csv","reports_csv")
     buffer=BytesIO()
     with pd.ExcelWriter(buffer,engine="openpyxl") as writer:
