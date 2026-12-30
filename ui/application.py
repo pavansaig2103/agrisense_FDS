@@ -30,7 +30,7 @@ DEMO_USERS = {
     "admin_demo": ("Devika Rao", "Administrator"),
 }
 
-st.set_page_config(page_title=APP_NAME, page_icon="ðŸŒ¿", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title=APP_NAME, page_icon="Ã°Å¸Å’Â¿", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
@@ -181,12 +181,12 @@ def _insight_cards(items: list[tuple[str,str]]) -> None:
 
 def _sidebar() -> tuple[str,pd.DataFrame,str|None,str|None]:
     with st.sidebar:
-        st.markdown("## ðŸŒ¿ AgriSense")
+        st.markdown("## Ã°Å¸Å’Â¿ AgriSense")
         st.caption("Farm data, made clear")
         st.radio("Workspace",NAVIGATION,key="current_page",label_visibility="collapsed")
         st.divider()
         user_keys=list(DEMO_USERS)
-        user=st.selectbox("Profile",user_keys,key="demo_user",format_func=lambda key:f"{DEMO_USERS[key][0]} Â· {DEMO_USERS[key][1]}")
+        user=st.selectbox("Profile",user_keys,key="demo_user",format_func=lambda key:f"{DEMO_USERS[key][0]} Ã‚Â· {DEMO_USERS[key][1]}")
         choices=list(st.session_state.datasets)
         if not choices:
             st.warning("Upload a dataset from Explore Data to begin.")
@@ -208,7 +208,7 @@ def _sidebar() -> tuple[str,pd.DataFrame,str|None,str|None]:
             if st.session_state.get("selected_district") not in district_options:
                 st.session_state.selected_district=preferred_district
             district=st.selectbox("District",district_options,key="selected_district") if district_col else None
-        st.caption(f"{len(frame):,} records Â· {len(frame.columns)} fields")
+        st.caption(f"{len(frame):,} records Ã‚Â· {len(frame.columns)} fields")
         meta=st.session_state.dataset_meta.get(selected,{})
         st.caption("Synthetic demonstration data" if meta.get("is_synthetic") else meta.get("source","Session dataset"))
         if st.button("Record this view",use_container_width=True):
@@ -224,14 +224,14 @@ def _download_csv(frame: pd.DataFrame, name: str, key: str) -> None:
 def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
     person,role=DEMO_USERS[st.session_state.demo_user]
     place="All districts" if district=="All districts" else district or state or "Your location"
-    _header(f"Farm overview · {place}","A clear view of crop history for your selected location.",hero=True)
+    _header(f"Farm overview Â· {place}","A clear view of crop history for your selected location.",hero=True)
     crop=_crop_features(_location_filter(frame,state,district))
     if crop.empty:
         st.info("This dataset has no records for the selected location. Choose another state, district or dataset in the sidebar.")
         return
     year_col=_column(crop,("year","crop_year")); crop_col=_column(crop,("crop","dominant_crop")); yield_col=_column(crop,("yield_t_per_ha","yield_per_area"))
     loc_label=f"{district}, {state}" if district and district!="All districts" else (state or "All available locations")
-    st.markdown(f"**{loc_label}** &nbsp; Â· &nbsp; {crop[year_col].min():.0f}â€“{crop[year_col].max():.0f} &nbsp; Â· &nbsp; {role}",unsafe_allow_html=True)
+    st.markdown(f"**{loc_label}** &nbsp; Ã‚Â· &nbsp; {crop[year_col].min():.0f}Ã¢â‚¬â€œ{crop[year_col].max():.0f} &nbsp; Ã‚Â· &nbsp; {role}",unsafe_allow_html=True)
     total_area=float(crop.get("estimated_dominant_area_ha",pd.Series(dtype=float)).sum())
     production=float(crop.get("estimated_dominant_production_tonnes",pd.Series(dtype=float)).sum())
     valid_yield=pd.to_numeric(crop[yield_col],errors="coerce").dropna() if yield_col else pd.Series(dtype=float)
@@ -260,10 +260,10 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
     weather=_weather_for_location(state,district)
     with st.expander("Weather and soil coverage for this location"):
         if weather.empty:
-            st.info("Bundled weather reanalysis is available for eight districts and 2010â€“2015. No matching weather series is bundled for this selection.")
+            st.info("Bundled weather reanalysis is available for eight districts and 2010Ã¢â‚¬â€œ2015. No matching weather series is bundled for this selection.")
         else:
-            st.caption("Open-Meteo ERA5 reanalysis Â· annual summaries Â· estimates, not local station readings")
-            a,b,c=st.columns(3); a.metric("Mean annual rainfall",f"{weather.rainfall_mm.mean():,.0f} mm"); b.metric("Mean temperature",f"{weather.temperature_c.mean():.1f} Â°C"); c.metric("Weather years",f"{int(weather.year.min())}â€“{int(weather.year.max())}")
+            st.caption("Open-Meteo ERA5 reanalysis Ã‚Â· annual summaries Ã‚Â· estimates, not local station readings")
+            a,b,c=st.columns(3); a.metric("Mean annual rainfall",f"{weather.rainfall_mm.mean():,.0f} mm"); b.metric("Mean temperature",f"{weather.temperature_c.mean():.1f} Ã‚Â°C"); c.metric("Weather years",f"{int(weather.year.min())}Ã¢â‚¬â€œ{int(weather.year.max())}")
             wf=px.line(weather.sort_values("year"),x="year",y="rainfall_mm",markers=True,labels={"rainfall_mm":"Rainfall (mm/year)"},color_discrete_sequence=["#6d9f9a"])
             wf.update_layout(height=260,margin=dict(l=8,r=8,t=12,b=8),plot_bgcolor="white",paper_bgcolor="white")
             st.plotly_chart(wf,width="stretch")
@@ -278,7 +278,7 @@ def _page_overview(frame: pd.DataFrame,state: str|None,district: str|None) -> No
 def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> None:
     _header("Explore data","Choose a dataset, filter it and view the records you need.")
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
-    st.markdown(f'<div class="source-note"><b>{meta.get("dataset",st.session_state.active_dataset)}</b> Â· {meta.get("source","Session dataset")} Â· {meta.get("status","Available")} Â· last fetched {meta.get("last_fetched","Bundled")}</div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="source-note"><b>{meta.get("dataset",st.session_state.active_dataset)}</b> Ã‚Â· {meta.get("source","Session dataset")} Ã‚Â· {meta.get("status","Available")} Ã‚Â· last fetched {meta.get("last_fetched","Bundled")}</div>',unsafe_allow_html=True)
     with st.expander("Add data or refresh a public source"):
         st.caption("Upload CSV or Excel data for this session, or request a capped sample from a public source. Government OGD refresh needs DATA_GOV_IN_API_KEY in the app environment.")
         uploaded=st.file_uploader("Upload a dataset",type=["csv","xlsx","xls"],key="dataset_upload")
@@ -341,7 +341,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
         if len(years) and years.min()<years.max():
             year_range=filter_cols[2].slider("Year range",int(years.min()),int(years.max()),(int(years.min()),int(years.max())),key="explore_years")
             filtered=filtered[pd.to_numeric(filtered[ycol],errors="coerce").between(*year_range)]
-    search=st.text_input("Search visible records",placeholder="Search crop, district, seasonâ€¦")
+    search=st.text_input("Search visible records",placeholder="Search crop, district, seasonÃ¢â‚¬Â¦")
     if search:
         text_cols=list(filtered.select_dtypes(exclude="number").columns)
         if text_cols: filtered=filtered[filtered[text_cols].astype(str).apply(lambda column:column.str.contains(search,case=False,regex=False)).any(axis=1)]
@@ -351,7 +351,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
     metrics[1].metric("Fields",info["columns"])
     metrics[2].metric("Missing values",f"{info['missing']:,}")
     metrics[3].metric("Duplicate rows",f"{info['duplicates']:,}")
-    metrics[4].metric("Available crops",filtered[crop_col].nunique() if crop_col else "â€”")
+    metrics[4].metric("Available crops",filtered[crop_col].nunique() if crop_col else "Ã¢â‚¬â€")
     st.subheader("Filtered preview")
     selected_columns=st.multiselect("Columns to display",list(filtered.columns),default=list(filtered.columns[:min(7,len(filtered.columns))]),key="explore_columns")
     st.dataframe(filtered[selected_columns].head(25),width="stretch",hide_index=True)
@@ -377,7 +377,7 @@ def _page_explore(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
             column=st.selectbox("Column",list(frame.columns),key="explore_rename_col")
             new_name=st.text_input("New column name",value=column,key="explore_new_name")
             if new_name.strip(): result=result.rename(columns={column:new_name.strip()})
-        st.write(f"Original: {len(frame):,} rows Ã— {len(frame.columns)} columns Â· Result: {len(result):,} rows Ã— {len(result.columns)} columns")
+        st.write(f"Original: {len(frame):,} rows Ãƒâ€” {len(frame.columns)} columns Ã‚Â· Result: {len(result):,} rows Ãƒâ€” {len(result.columns)} columns")
         if st.button("Apply to active working copy",type="primary",key="apply_preprocess"):
             st.session_state.datasets[st.session_state.active_dataset]=result
             st.session_state.processing_log.append({"dataset":st.session_state.active_dataset,"operation":operation,"before":len(frame),"after":len(result)})
@@ -401,11 +401,14 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
     if crops: data=data[data[crop_col].astype(str).isin(crops)]
     production_tab,yield_tab,season_tab,compare_tab=st.tabs(["Production","Yield","Seasons","Compare"])
     with production_tab:
-        st.caption("Derived from estimated dominant-crop area Ã— observed yield. Hover for values and use the legend to isolate crops.")
+        st.caption("Derived from estimated dominant-crop area Ãƒâ€” observed yield. Hover for values and use the legend to isolate crops.")
         trend=data.groupby([year_col,crop_col],as_index=False).agg(estimated_production_tonnes=("estimated_dominant_production_tonnes","sum"),estimated_area_ha=("estimated_dominant_area_ha","sum"))
         fig=px.line(trend,x=year_col,y="estimated_production_tonnes",color=crop_col,markers=True,hover_data={"estimated_area_ha":":,.0f"},labels={year_col:"Agricultural year",crop_col:"Crop","estimated_production_tonnes":"Estimated production (tonnes)"})
         fig.update_layout(height=410,hovermode="x unified",margin=dict(l=12,r=12,t=20,b=12),paper_bgcolor="white",plot_bgcolor="white")
         st.plotly_chart(fig,width="stretch",config={"displaylogo":False})
+        area_fig=px.line(trend,x=year_col,y="estimated_area_ha",color=crop_col,markers=True,labels={year_col:"Year",crop_col:"Crop","estimated_area_ha":"Estimated area (ha)"})
+        area_fig.update_layout(height=300,margin=dict(l=10,r=10,t=12,b=10),paper_bgcolor="white",plot_bgcolor="white")
+        st.plotly_chart(area_fig,width="stretch",config={"displaylogo":False})
     with yield_tab:
         yield_col=_column(data,("yield_t_per_ha","yield_per_area"))
         if not yield_col: st.info("Yield is not available in this dataset.")
@@ -434,10 +437,10 @@ def _page_trends(frame: pd.DataFrame,state: str|None,district: str|None) -> None
                 p=year_compare.pivot(index=crop_col,columns=year_col,values="production").reindex(columns=[first,second]); p["production change %"]=np.where(p[first].fillna(0)!=0,(p[second]-p[first])/p[first].abs()*100,np.nan)
                 st.dataframe(p.reset_index().rename(columns={first:f"Production {first} (t)",second:f"Production {second} (t)"}),width="stretch",hide_index=True)
                 st.plotly_chart(px.bar(p.reset_index(),x="production change %",y=crop_col,orientation="h",color="production change %",color_continuous_scale="RdYlGn",labels={"production change %":"Estimated production change (%)"}),width="stretch")
+                st.plotly_chart(px.bar(year_compare,x="yield_t_per_ha",y=crop_col,color=year_col,orientation="h",barmode="group",labels={"yield_t_per_ha":"Weighted yield (t/ha)",crop_col:"Crop",year_col:"Year"}),width="stretch")
         candidates=[col for col in ("rainfall_mm","temperature_c","humidity_pct","soil_ph","soil_nitrogen_g_per_kg","estimated_dominant_area_ha","estimated_dominant_production_tonnes","yield_t_per_ha","dominant_share") if col in data and pd.api.types.is_numeric_dtype(data[col])]
         if len(candidates)>=2:
             corr=data[candidates].corr(); st.plotly_chart(px.imshow(corr,text_auto=".2f",color_continuous_scale="RdYlGn",zmin=-1,zmax=1,aspect="auto"),width="stretch")
-            st.caption("Correlation describes association in these records. It does not establish causation.")
         else: st.info("Select a dataset with at least two numeric agricultural features to view correlation.")
 
 
@@ -472,6 +475,7 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
                 fit=px.scatter(prediction,x="actual",y="predicted",opacity=.65,labels={"actual":"Observed yield (t/ha)","predicted":"Predicted yield (t/ha)"})
                 lo=min(prediction.actual.min(),prediction.predicted.min()); hi=max(prediction.actual.max(),prediction.predicted.max()); fit.add_shape(type="line",x0=lo,y0=lo,x1=hi,y1=hi,line={"dash":"dash","color":"#809084"})
                 st.plotly_chart(fit,width="stretch")
+                st.plotly_chart(px.histogram(prediction,x="residual",nbins=24,labels={"residual":"Prediction error (t/ha)"},color_discrete_sequence=[COLORS["green"]]),width="stretch")
                 with st.expander("Estimate a yield for entered conditions"):
                     values={}; fields=st.columns(min(3,max(1,len(result["features"]))))
                     for i,feature in enumerate(result["features"]):
@@ -482,7 +486,7 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
                             options=training[feature].dropna().astype(str).unique().tolist()
                             values[feature]=field.selectbox(feature,options,key=f"yield_input_{feature}") if options else field.text_input(feature,key=f"yield_input_{feature}")
                     if st.button("Estimate",key="predict_yield"):
-                        try: st.success(f"Estimated yield: {float(result['pipeline'].predict(pd.DataFrame([values],columns=result['features']))[0]):.3g} t/ha Â· {result['model']}")
+                        try: st.success(f"Estimated yield: {float(result['pipeline'].predict(pd.DataFrame([values],columns=result['features']))[0]):.3g} t/ha Ã‚Â· {result['model']}")
                         except Exception as exc: st.error(str(exc))
     with suitability_tab:
         local=_location_filter(base,state,district)
@@ -491,7 +495,6 @@ def _page_crop_intelligence(frame: pd.DataFrame,state: str|None,district: str|No
             available=[col for col in ("soil_ph","soil_nitrogen_g_per_kg","rainfall_mm","temperature_c","humidity_pct") if col in local and pd.to_numeric(local[col],errors="coerce").notna().any()]
             if not available: st.info("No numeric soil or weather features are available for this selection.")
             else:
-                st.caption("Recommendations rank historical crop records by standardized condition similarity. The score is not a probability or agronomic guarantee.")
                 conditions={}; inputs=st.columns(min(3,len(available)))
                 for i,feature in enumerate(available):
                     values=pd.to_numeric(local[feature],errors="coerce").dropna()
@@ -523,6 +526,8 @@ def _page_market(frame: pd.DataFrame,state: str|None,district: str|None) -> None
     group=[data_col]+([commodity_col] if commodity_col else [])
     trend=data.groupby(group,as_index=False)[price_col].mean().sort_values(data_col)
     st.plotly_chart(px.line(trend,x=data_col,y=price_col,color=commodity_col if commodity_col else None,markers=True,labels={price_col:"Price (?/quintal)"}),width="stretch")
+    if commodity_col:
+        st.plotly_chart(px.box(data,x=commodity_col,y=price_col,color=commodity_col,points="outliers",labels={price_col:"Price (?/quintal)",commodity_col:"Crop"}),width="stretch")
     _download_csv(data,"agrisense_market_filtered.csv","market_csv")
 
 
@@ -532,7 +537,7 @@ def _page_reports(frame: pd.DataFrame,state: str|None,district: str|None) -> Non
     meta=st.session_state.dataset_meta.get(st.session_state.active_dataset,{})
     st.write(f"**Location:** {district if district and district!='All districts' else state or 'All available records'}")
     st.write(f"**Dataset:** {meta.get('dataset',st.session_state.active_dataset)}")
-    st.write(f"**Source:** {meta.get('source','Session data')} Â· **Status:** {meta.get('status','Available')} Â· **Last fetched:** {meta.get('last_fetched','Bundled')}")
+    st.write(f"**Source:** {meta.get('source','Session data')} Ã‚Â· **Status:** {meta.get('status','Available')} Ã‚Â· **Last fetched:** {meta.get('last_fetched','Bundled')}")
     info=inspect_dataset(data); columns=st.columns(4)
     columns[0].metric("Records",f"{info['rows']:,}"); columns[1].metric("Fields",info["columns"])
     summary=numeric_summary(data)
@@ -570,6 +575,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
 
